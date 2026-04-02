@@ -875,6 +875,7 @@ class GB50010ServiceProfile(ConcreteServiceProfile):
     """GB 50010 服务状态应力-应变曲线 (Service State Profile).
 
     线性弹性模型，用于正常使用阶段的分析。
+    todo: 根据附录中的单轴本构关系修改此函数
     """
 
     strains: list[float] = field(init=False)
@@ -1496,31 +1497,3 @@ class StrandPCI1992(StrandProfile):
 
         return super().__post_init__()
 
-
-@dataclass
-class GB50010UltimateProfile(ConcreteUltimateProfile):
-    """GB 50010 极限状态应力-应变曲线 (Ultimate State Profile).
-
-    抛物线-矩形模型，符合 Section 6.1.6。
-    公式: σ = fc[1-(1-ε/ε₀)²] (0 ≤ ε ≤ ε₀)
-          σ = fc (ε₀ < ε ≤ ε_cu)
-    """
-
-    strains: list[float] = field(init=False)
-    stresses: list[float] = field(init=False)
-    compressive_strength: float  # 设计强度 fc
-    eps_0: float = field(default=0.002)  # 峰值应变
-    ultimate_strain: float = field(default=0.0033)
-
-    def __post_init__(self) -> None:
-        """Post init method."""
-        self.strains = []
-        self.stresses = []  # 抛物线段
-        n_points = 15
-        for i in range(n_points + 1):
-            eps = self.eps_0 * i / n_points
-            sig = self.compressive_strength * (1 - (1 - eps / self.eps_0) ** 2)
-            self.strains.append(eps)
-            self.stresses.append(sig)  # 矩形段
-        self.strains.append(self.ultimate_strain)
-        self.stresses.append(self.compressive_strength)
